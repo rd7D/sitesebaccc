@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDV - T-Shirt Store</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f4f6f9; color: #333; padding: 20px; }
+        
+        header { text-align: center; margin-bottom: 20px; }
+        header h1 { color: #1a252f; }
+
+        .container { display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        
+        /* Seção de Produtos */
+        .products-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-top: 15px; }
+        .product-card { border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; text-align: center; background: #fafafa; transition: 0.2s; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
+        .product-card:hover { border-color: #3498db; transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        .product-card img { width: 100%; height: 130px; object-fit: contain; border-radius: 4px; margin-bottom: 8px; background: #fff; }
+        .product-card h4 { font-size: 0.9rem; margin-bottom: 5px; height: 36px; display: flex; align-items: center; justify-content: center; }
+        .product-card .price { color: #27ae60; font-weight: bold; margin: 4px 0; }
+        .product-card .stock { font-size: 0.8rem; color: #7f8c8d; }
+        .product-card button { background: #3498db; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 8px; }
+        .product-card button:disabled { background: #ccc; cursor: not-allowed; }
+
+        /* Seção do Carrinho */
+        .cart-section { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; flex-direction: column; justify-content: space-between; }
+        .cart-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .cart-table th, .cart-table td { text-align: left; padding: 8px; border-bottom: 1px solid #eee; font-size: 0.85rem; }
+        .cart-table th { background: #f8f9fa; }
+        .cart-table input { width: 45px; text-align: center; }
+
+        /* Resumo e Pagamento */
+        .cart-summary { margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px; }
+        .summary-line { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; }
+        .payment-methods { display: flex; gap: 10px; margin: 10px 0; }
+        .payment-methods select, .payment-methods input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; }
+        
+        .btn-finish { background: #27ae60; color: white; border: none; padding: 12px; width: 100%; border-radius: 6px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-finish:hover { background: #219150; }
+        .btn-remove { background: #e74c3c; color: white; border: none; padding: 2px 6px; border-radius: 3px; cursor: pointer; }
+
+        /* Cupom Não Fiscal (Modal) */
+        .receipt-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .receipt-content { background: #fff; padding: 20px; border-radius: 6px; width: 300px; font-family: monospace; font-size: 0.85rem; }
+        .receipt-header { text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 10px; }
+        .receipt-line { display: flex; justify-content: space-between; margin: 4px 0; }
+        .receipt-total { border-top: 1px dashed #000; margin-top: 10px; padding-top: 10px; font-weight: bold; }
+        .btn-close-receipt { background: #333; color: white; border: none; padding: 8px; width: 100%; margin-top: 15px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>👔 PDV T-Shirt Store</h1>
+        <p>Sistema de Ponto de Venda de Camisetas</p>
+    </header>
+
+    <div class="container">
+        <!-- Catálogo de Produtos -->
+        <div class="products-section">
+            <h2>Catálogo de Camisetas</h2>
+            <div class="product-grid" id="productGrid"></div>
+        </div>
+
+        <!-- Carrinho e Pagamento -->
+        <div class="cart-section">
+            <div>
+                <h2>Carrinho de Compras</h2>
+                <table class="cart-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Qtd</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartBody"></tbody>
+                </table>
+            </div>
+
+            <div class="cart-summary">
+                <div class="summary-line">
+                    <span>Total:</span>
+                    <span id="cartTotal">R$ 0,00</span>
+                </div>
+
+                <label>Forma de Pagamento:</label>
+                <div class="payment-methods">
+                    <select id="payMethod" onchange="toggleCashInput()">
+                        <option value="Cartão de Crédito">Cartão de Crédito</option>
+                        <option value="Cartão de Débito">Cartão de Débito</option>
+                        <option value="Pix">Pix</option>
+                        <option value="Dinheiro">Dinheiro</option>
+                    </select>
+                </div>
+
+                <div id="cashGroup" style="display: none; margin-bottom: 10px;">
+                    <input type="number" id="cashGiven" placeholder="Valor Pago (R$)" oninput="calculateChange()">
+                    <div style="font-size: 0.85rem; margin-top: 5px; color: #555;">
+                        Troco: <strong id="changeValue">R$ 0,00</strong>
+                    </div>
+                </div>
+
+                <button class="btn-finish" onclick="checkout()">Finalizar Venda</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal do Recibo -->
+    <div class="receipt-modal" id="receiptModal">
+        <div class="receipt-content">
+            <div class="receipt-header">
+                <h3>T-SHIRT STORE</h3>
+                <p>Comprovante Não Fiscal</p>
+                <p id="receiptDate"></p>
+            </div>
+            <div id="receiptItems"></div>
+            <div class="receipt-total">
+                <div class="receipt-line"><span>TOTAL:</span><span id="receiptTotal"></span></div>
+                <div class="receipt-line"><span>PAGTO:</span><span id="receiptMethod"></span></div>
+                <div class="receipt-line" id="receiptChangeLine" style="display:none;"><span>TROCO:</span><span id="receiptChange"></span></div>
+            </div>
+            <button class="btn-close-receipt" onclick="closeReceipt()">Nova Venda</button>
+        </div>
+    </div>
+
+    <script>
+        // Produtos com imagens específicas de cada modelo
+        const products = [
+            { id: 1, name: "Camiseta Básica Branca", price: 39.90, stock: 20, image: "https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcTp-QXro8YwBiip7FnVFnGFG_TPDzVPU3R2TjUn-WDr2Dakl5I7B0_XeS_Ohs_7xxPaGdZWx2KL8EKjH4Q" },
+            { id: 2, name: "Camiseta Oversized Preta", price: 69.90, stock: 15, image: "https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcRwKV_zyI4hyoG0L_xqVKeBTRi8HVqrHc9bj5edl28HzMOlK6AS4sy_dQ0UhZABb43EPypcRtWaFxcYDKE" },
+            { id: 3, name: "Camiseta Regata Cinza", price: 29.90, stock: 10, image: "https://superestampas.com.br/wp-content/uploads/2018/09/Camiseta-regata-masculina-cinza-claro-lisa.jpg" },
+            { id: 4, name: "Camiseta Estampa Rock", price: 59.90, stock: 8, image: "https://encrypted-tbn3.gstatic.com/licensed-image?q=tbn:ANd9GcSbP335DmzNu1yl2Qm5G_X5gJH5YIxmMOcoeQkhxS_qXcrykgATNfiUfAmsd4jdN9PLKdt3gXJOPtlnI_c" },
+            { id: 5, name: "Camiseta Polo Azul Marinho", price: 79.90, stock: 12, image: "https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcQWDxMV9K084qr84A4ACLaPTssliQvqbD-fRQM8HomKYVbAShHk1SORa7b0g2xVPSSnuM9TX_aEZXe5uxM" },
+            { id: 6, name: "Camiseta Estampada Vintage", price: 54.90, stock: 5, image: "https://encrypted-tbn2.gstatic.com/licensed-image?q=tbn:ANd9GcSTU_6rqw948m2XPINwPKEsbBiPoAAE-87cGwCvYdRZTMV131S4VteQzfOSTJbzYfo0zT2j_Fcf7gbyXIs" },
+            { id: 7, name: "Camiseta Manga Longa", price: 49.90, stock: 18, image: "https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcSbjnmrXEDlnJnDRQxsGu6Q1IfQaMNaGSsRSW8em-5-u1gLKW7_oJ_ifUR915URuj13YjmnTlpXd47Aswk" }
+        ];
+
+        let cart = [];
+
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+            
+            products.forEach(p => {
+                grid.innerHTML += `
+                    <div class="product-card">
+                        <img src="${p.image}" alt="${p.name}">
+                        <h4>${p.name}</h4>
+                        <div class="price">R$ ${p.price.toFixed(2)}</div>
+                        <div class="stock">Estoque: ${p.stock} un</div>
+                        <button onclick="addToCart(${p.id})" ${p.stock === 0 ? 'disabled' : ''}>
+                            ${p.stock === 0 ? 'Esgotado' : 'Adicionar'}
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            const cartItem = cart.find(item => item.id === productId);
+
+            if (cartItem) {
+                if (cartItem.qty < product.stock) {
+                    cartItem.qty++;
+                } else {
+                    alert('Quantidade máxima de estoque atingida!');
+                }
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+            renderCart();
+        }
+
+        function updateQty(id, newQty) {
+            const product = products.find(p => p.id === id);
+            const cartItem = cart.find(item => item.id === id);
+
+            if (newQty > product.stock) {
+                alert('Quantidade indisponível no estoque!');
+                cartItem.qty = product.stock;
+            } else if (newQty <= 0) {
+                removeFromCart(id);
+                return;
+            } else {
+                cartItem.qty = parseInt(newQty);
+            }
+            renderCart();
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            renderCart();
+        }
+
+        function renderCart() {
+            const tbody = document.getElementById('cartBody');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            cart.forEach(item => {
+                const subtotal = item.price * item.qty;
+                total += subtotal;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td>
+                            <input type="number" value="${item.qty}" min="1" onchange="updateQty(${item.id}, this.value)">
+                        </td>
+                        <td>R$ ${subtotal.toFixed(2)}</td>
+                        <td><button class="btn-remove" onclick="removeFromCart(${item.id})">&times;</button></td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('cartTotal').innerText = `R$ ${total.toFixed(2)}`;
+            calculateChange();
+        }
+
+        function toggleCashInput() {
+            const method = document.getElementById('payMethod').value;
+            const cashGroup = document.getElementById('cashGroup');
+            cashGroup.style.display = (method === 'Dinheiro') ? 'block' : 'none';
+        }
+
+        function calculateChange() {
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const cash = parseFloat(document.getElementById('cashGiven').value) || 0;
+            const change = cash - total;
+
+            const changeElem = document.getElementById('changeValue');
+            if (change >= 0) {
+                changeElem.innerText = `R$ ${change.toFixed(2)}`;
+                changeElem.style.color = '#27ae60';
+            } else {
+                changeElem.innerText = `Falta R$ ${Math.abs(change).toFixed(2)}`;
+                changeElem.style.color = '#e74c3c';
+            }
+        }
+
+        function checkout() {
+            if (cart.length === 0) {
+                alert('O carrinho está vazio!');
+                return;
+            }
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const method = document.getElementById('payMethod').value;
+            const cash = parseFloat(document.getElementById('cashGiven').value) || 0;
+
+            if (method === 'Dinheiro' && cash < total) {
+                alert('O valor pago em dinheiro é insuficiente!');
+                return;
+            }
+
+            cart.forEach(cartItem => {
+                const product = products.find(p => p.id === cartItem.id);
+                product.stock -= cartItem.qty;
+            });
+
+            showReceipt(total, method, cash);
+
+            cart = [];
+            document.getElementById('cashGiven').value = '';
+            renderProducts();
+            renderCart();
+        }
+
+        function showReceipt(total, method, cash) {
+            document.getElementById('receiptDate').innerText = new Date().toLocaleString('pt-BR');
+            const itemsContainer = document.getElementById('receiptItems');
+            itemsContainer.innerHTML = '';
+
+            cart.forEach(item => {
+                itemsContainer.innerHTML += `
+                    <div class="receipt-line">
+                        <span>${item.qty}x ${item.name.substring(0, 15)}...</span>
+                        <span>R$ ${(item.price * item.qty).toFixed(2)}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('receiptTotal').innerText = `R$ ${total.toFixed(2)}`;
+            document.getElementById('receiptMethod').innerText = method;
+
+            if (method === 'Dinheiro') {
+                document.getElementById('receiptChangeLine').style.display = 'flex';
+                document.getElementById('receiptChange').innerText = `R$ ${(cash - total).toFixed(2)}`;
+            } else {
+                document.getElementById('receiptChangeLine').style.display = 'none';
+            }
+
+            document.getElementById('receiptModal').style.display = 'flex';
+        }
+
+        function closeReceipt() {
+            document.getElementById('receiptModal').style.display = 'none';
+        }
+
+        renderProducts();
+    </script>
+</body>
+</html>
